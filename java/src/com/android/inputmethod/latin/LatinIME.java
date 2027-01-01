@@ -1511,8 +1511,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         }
         if (hasSuggestionStripView()) {
             mSuggestionStripView.updateVisibility(
-                    !mSettings.getCurrent().mInputAttributes.mIsPasswordField,
-                    isFullscreenMode());
+                    shouldShowSuggestionsStrip(mSettings.getCurrent()), isFullscreenMode());
         }
     }
 
@@ -1779,6 +1778,19 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         return null != mSuggestionStripView;
     }
 
+    private boolean shouldShowSuggestionsStrip(final SettingsValues settingsValues) {
+        if (settingsValues.mInputAttributes.mIsPasswordField) {
+            return false;
+        }
+        return settingsValues.mShowsVoiceInputKey
+                || settingsValues.mIsFloatingKeyboardEnabled
+                || SplitKeyboardUtils.isSplitKeyboardAvailable(getResources())
+                || (settingsValues.mInputAttributes.mShouldShowSuggestions
+                        && settingsValues.isSuggestionsEnabledPerUserSettings())
+                || settingsValues.isApplicationSpecifiedCompletionsOn()
+                || ImportantNoticeUtils.shouldShowImportantNotice(this, settingsValues);
+    }
+
     private void setSuggestedWords(final SuggestedWords suggestedWords) {
         final SettingsValues currentSettingsValues = mSettings.getCurrent();
         mInputLogic.setSuggestedWords(suggestedWords);
@@ -1792,13 +1804,9 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
         final boolean shouldShowImportantNotice =
                 ImportantNoticeUtils.shouldShowImportantNotice(this, currentSettingsValues);
-        final boolean shouldShowSuggestionCandidates =
-                currentSettingsValues.mInputAttributes.mShouldShowSuggestions
-                && currentSettingsValues.isSuggestionsEnabledPerUserSettings();
-        final boolean shouldShowSuggestionsStrip =
-                !currentSettingsValues.mInputAttributes.mIsPasswordField;
-        mSuggestionStripView.updateVisibility(shouldShowSuggestionsStrip, isFullscreenMode());
-        if (!shouldShowSuggestionsStrip) {
+        mSuggestionStripView.updateVisibility(
+                shouldShowSuggestionsStrip(currentSettingsValues), isFullscreenMode());
+        if (currentSettingsValues.mInputAttributes.mIsPasswordField) {
             return;
         }
 

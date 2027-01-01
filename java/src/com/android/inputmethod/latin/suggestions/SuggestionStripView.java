@@ -240,13 +240,19 @@ public final class SuggestionStripView extends RelativeLayout implements OnClick
     public void updateVisibility(final boolean shouldBeVisible, final boolean isFullscreenMode) {
         mShouldBeVisible = shouldBeVisible;
         mIsFullscreenMode = isFullscreenMode;
-        final boolean isVisible = shouldBeVisible || mInlineSuggestionsStrip.hasSuggestions();
-        final int visibility = isVisible ? VISIBLE : (isFullscreenMode ? GONE : INVISIBLE);
-        setVisibility(visibility);
+        updateStripVisibility();
         final SettingsValues currentSettingsValues = Settings.getInstance().getCurrent();
         mVoiceKey.setVisibility(currentSettingsValues.mShowsVoiceInputKey ? VISIBLE : INVISIBLE);
         updateSplitKey();
         updateFloatKey();
+    }
+
+    private void updateStripVisibility() {
+        // Inline and clipboard suggestions are shown even if the strip is otherwise hidden.
+        final boolean isVisible = mShouldBeVisible || mInlineSuggestionsStrip.hasSuggestions()
+                || (shouldShowClipboardSuggestion() && !Settings.getInstance().getCurrent()
+                        .mInputAttributes.mIsPasswordField);
+        setVisibility(isVisible ? VISIBLE : (mIsFullscreenMode ? GONE : INVISIBLE));
     }
 
     public ColorStateList getToolKeyTintList() {
@@ -303,6 +309,7 @@ public final class SuggestionStripView extends RelativeLayout implements OnClick
         mStartIndexOfMoreSuggestions = mLayoutHelper.layoutAndReturnStartIndexOfMoreSuggestions(
                 getContext(), mSuggestedWords, mSuggestionsStrip, this);
         mStripVisibilityGroup.showSuggestionsStrip(shouldShowClipboardSuggestion());
+        updateStripVisibility();
     }
 
     @Nullable
@@ -330,6 +337,7 @@ public final class SuggestionStripView extends RelativeLayout implements OnClick
             }
         }
         mStripVisibilityGroup.showSuggestionsStrip(shouldShowClipboardSuggestion());
+        updateStripVisibility();
     }
 
     @Nonnull
